@@ -1,0 +1,16 @@
+{
+  "targets": {
+    "default": {
+      "stackArn": "arn:aws:cloudformation:us-east-1:467866782917:stack/AgentCore-LaukiFaqAgent-default/a2df2970-f15e-11f1-9f86-0effe3b047f3",
+      "resources": {
+        "credentials": {
+          "agentOpenAICompatibleApiKey": {
+            "credentialProviderArn": "arn:aws:bedrock-agentcore:us-east-1:467866782917:token-vault/default/apikeycredentialprovider/LaukiFaqAgent_default_agentOpenAICompatibleApiKey",
+            "clientSecretArn": "arn:aws:secretsmanager:us-east-1:467866782917:secret:bedrock-agentcore-identity!default/apikey/LaukiFaqAgent_default_agentOpenAICompatibleApiKey-de97d8f1-7Uy7O2",
+            "authorizerType": "ApiKeyCredentialProvider"
+          }
+        }
+      }
+    }
+  }
+}

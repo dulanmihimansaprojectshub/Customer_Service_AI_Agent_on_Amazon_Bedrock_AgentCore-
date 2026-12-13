@@ -1,0 +1,45 @@
+FROM public.ecr.aws/amazonlinux/amazonlinux:2023
+
+# Snapshot-safe OpenSSL reseeds its random number generator after a platform version V2
+# snapshot restore, so sessions don't repeat random values. Python's ssl module uses it.
+RUN dnf upgrade -y \
+ && dnf swap -y openssl-libs openssl-snapsafe-libs \
+ && dnf install -y python3.12 python3.12-pip shadow-utils \
+ && dnf clean all
+
+RUN python3.12 -m pip install --no-cache-dir uv
+
+ARG UV_DEFAULT_INDEX
+ARG UV_INDEX
+
+WORKDIR /app
+
+ENV UV_SYSTEM_PYTHON=1 \
+    UV_NO_CACHE=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_NO_PROGRESS=1 \
+    PYTHONUNBUFFERED=1 \
+    DOCKER_CONTAINER=1 \
+    UV_DEFAULT_INDEX=${UV_DEFAULT_INDEX} \
+    UV_INDEX=${UV_INDEX} \
+    UV_PYTHON=python3.12 \
+    PATH="/app/.venv/bin:$PATH"
+
+RUN useradd -m -u 1000 bedrock_agentcore
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY --chown=bedrock_agentcore:bedrock_agentcore . .
+RUN uv sync --frozen --no-dev && /usr/bin/python3.12 -m pip uninstall -y uv
+
+USER bedrock_agentcore
+
+# AgentCore Runtime service contract ports
+# https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-service-contract.html
+# 8080: HTTP Mode
+# 8000: MCP Mode
+# 9000: A2A Mode
+EXPOSE 8080 8000 9000
+
+CMD ["opentelemetry-instrument", "python", "-m", "main"]
